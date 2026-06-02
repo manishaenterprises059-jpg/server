@@ -38,7 +38,6 @@ const addProduct = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
-
 const deleteProduct = async (req, res) => {
   try {
     const { productId } = req.params;
@@ -46,18 +45,35 @@ const deleteProduct = async (req, res) => {
     const userRole = req.user.role;
 
     const product = await Product.findById(productId);
+
     if (!product) {
-      return res.status(404).json({ message: "Product not found" });
+      return res.status(404).json({
+        message: "Product not found"
+      });
     }
-    if (product.sellerInfo.sellerId !== userId && userRole !== 'admin' || userRole !== 'seller') {
-      return res.status(403).json({ message: "Unauthorized to delete this product" });
+
+    const isOwner =
+      product.sellerInfo.sellerId.toString() === userId;
+
+    const isAdmin = userRole === "admin";
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        message: "Unauthorized to delete this product"
+      });
     }
-    // await Product.findByIdAndDelete(productId);
-    console.log("product deleted successfully")
-    res.status(200).json({ message: "Product deleted successfully" });
+
+    await Product.findByIdAndDelete(productId);
+
+    return res.status(200).json({
+      message: "Product deleted successfully"
+    });
+
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Server error" });
+    return res.status(500).json({
+      message: "Server error"
+    });
   }
 };
 
